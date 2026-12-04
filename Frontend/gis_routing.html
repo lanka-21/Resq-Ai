@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQAI - GIS Routing</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { display: flex; height: 100vh; background: #0f172a; color: #f8fafc; overflow: hidden; }
+        
+        /* Left Panel */
+        .sidebar { width: 380px; background: #1e293b; display: flex; flex-direction: column; border-right: 1px solid #334155; }
+        .header { padding: 20px; border-bottom: 1px solid #334155; }
+        .header h2 { font-size: 18px; margin-bottom: 10px; }
+        .search-box { display: flex; gap: 10px; }
+        .search-box input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; }
+        .search-box button { padding: 10px 15px; background: #3b82f6; border: none; border-radius: 6px; color: white; cursor: pointer; }
+        
+        /* Landslide List */
+        .record-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .record-card { background: #1e293b; border: 1px solid #334155; padding: 15px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .record-card:hover { border-color: #3b82f6; background: #334155; }
+        .record-card.active { border-color: #3b82f6; background: #3b82f6; }
+        .record-title { font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+        .record-details { font-size: 12px; color: #94a3b8; }
+        
+        /* Right Panel */
+        .map-container { flex: 1; position: relative; }
+        #map { width: 100%; height: 100%; }
+        
+        /* Route Details Overlay */
+        .route-details { position: absolute; bottom: 30px; right: 30px; background: #1e293b; padding: 20px; border-radius: 8px; border: 1px solid #334155; box-shadow: 0 4px 6px rgba(0,0,0,0.3); display: none; z-index: 1000; }
+        .route-details h3 { margin-bottom: 10px; font-size: 16px; }
+        .route-details p { font-size: 14px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <!-- Left Panel -->
+    <div class="sidebar">
+        <div class="header">
+            <h2><i class="fa-solid fa-hill-rockslide"></i> Shivamogga Landslides</h2>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search by year, district...">
+                <button onclick="filterRecords()"><i class="fa-solid fa-search"></i></button>
+            </div>
+        </div>
+        <div class="record-list" id="landslideList">
+            <!-- Records load here dynamically -->
+            <p style="color: #94a3b8; text-align: center; margin-top: 20px;">Loading records...</p>
+        </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="map-container">
+        <div id="map"></div>
+        
+        <!-- Route Details Box -->
+        <div class="route-details" id="routeDetails">
+            <h3><i class="fa-solid fa-route"></i> Route Details</h3>
+            <p><strong>Distance:</strong> <span id="routeDist">0</span> km</p>
+            <p><strong>Estimated Time:</strong> <span id="routeTime">0</span> min</p>
+            <button onclick="clearRoute()" style="margin-top: 10px; padding: 5px 10px; background: #ef4444; border: none; border-radius: 4px; color: white; cursor: pointer;">Clear Route</button>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- App Script -->
+    <script>
+        // State variables
+        let map;
+        let allLandslides = [];
+        let hospitalMarkers = [];
+        let currentRouteLine = null;
+        let landslideMarker = null;
+
+        // Base URLs (adjusted for your local server)
+        const API_BASE = "http://127.0.0.1:8000/api/v1";
+
+        // Initialize Map
+        function initMap() {
+            map = L.map('map').setView([13.9, 75.5], 9); // Centered on Shivamogga
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+        }
+
+        // Fetch Landslides
+        async function loadLandslides() {
+            try {
+                const response = await fetch(`${API_BASE}/gis/shivamogga/landslides`);
+                const data = await response.json();
+                allLandslides = data.records;
+                renderLandslides(allLandslides);
+            } catch (error) {
+                console.error("Error loading landslides:", error);
+                document.getElementById('landslideList').innerHTML = `<p style="color:red;">Failed to load data.</p>`;
+            }
+        }
+
+        // Render Landslides in Left Panel
+        function renderLandslides(records) {
+            const list = document.getElementById('landslideList');
+            list.innerHTML = '';
+            
+            if (records.length === 0) {
+                list.innerHTML = '<p style="color:#94a3b8; text-align:center;">No records found.</p>';
+                return;
+            }
+
+            records.forEach(record => {
+                const card = document.createElement('div');
+                card.className = 'record-card';
+                card.innerHTML = `
+                    <div class="record-title">${record.district} - ${record.location_name || 'Unknown'}</div>
+                    <div class="record-details">
+                        Lat: ${record.latitude.toFixed(4)}, Lon: ${record.longitude.toFixed(4)}<br>
+                        Year: ${record.source_record_id.split('/')[3] || 'N/A'} | Volume: ${record.volume_cum || 'N/A'} m³
+                    </div>
+                `;
+                card.onclick = () => selectLandslide(record, card);
+                list.appendChild(card);
+            });
+        }
+
+        // Handle Landslide Selection
+        async function selectLandslide(record, cardElement) {
+            // Highlight selected card
+            document.querySelectorAll('.record-card').forEach(c => c.classList.remove('active'));
+            cardElement.classList.add('active');
+
+            // 1. Zoom map to landslide
+            map.setView([record.latitude, record.longitude], 13);
+
+            // 2. Add Landslide Marker
+            if (landslideMarker) map.removeLayer(landslideMarker);
+            landslideMarker = L.marker([record.latitude, record.longitude], {
+                icon: L.divIcon({
+                    className: 'custom-icon',
+                    html: `<div style="background:#ef4444; width:20px; height:20px; border-radius:50%; border:3px solid white;"></div>`,
+                    iconSize: [20, 20]
+                })
+            }).addTo(map).bindPopup(`<b>Landslide</b><br>${record.location_name}`);
+
+            // 3. Fetch Nearby Hospitals
+            await loadNearbyHospitals(record.latitude, record.longitude);
+        }
+
+        // Load and Render Hospitals
+        async function loadNearbyHospitals(centerLat, centerLon) {
+            // Clear old hospital markers
+            hospitalMarkers.forEach(m => map.removeLayer(m));
+            hospitalMarkers = [];
+
+            try {
+                const response = await fetch(`${API_BASE}/gis/shivamogga/hospitals`);
+                const data = await response.json();
+                
+                // In a real app, you would filter by distance here. 
+                // For now, let's just plot the 134 hospitals.
+                data.hospitals.forEach(hosp => {
+                    const marker = L.marker([hosp.latitude, hosp.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-icon',
+                            html: `<div style="background:#22c55e; width:16px; height:16px; border-radius:50%; border:2px solid white;"></div>`,
+                            iconSize: [16, 16]
+                        })
+                    }).addTo(map);
+                    
+                    // Add popup with routing button
+                    marker.bindPopup(`
+                        <b>${hosp.name}</b><br>
+                        ${hosp.amenity || 'Healthcare'}<br>
+                        <button onclick="calculateRoute(${centerLat}, ${centerLon}, ${hosp.latitude}, ${hosp.longitude}, '${hosp.name}')" style="margin-top:5px; padding:4px; background:#3b82f6; color:white; border:none; border-radius:4px; cursor:pointer;">Route to Hospital</button>
+                    `);
+                    
+                    hospitalMarkers.push(marker);
+                });
+            } catch (error) {
+                console.error("Error loading hospitals:", error);
+            }
+        }
+
+        // Calculate Route via API
+        async function calculateRoute(startLat, startLon, endLat, endLon, hospitalName) {
+            // Show loading state
+            const detailsBox = document.getElementById('routeDetails');
+            detailsBox.style.display = 'block';
+            document.getElementById('routeDist').innerText = "Calculating...";
+            document.getElementById('routeTime').innerText = "Calculating...";
+
+            try {
+                const response = await fetch(`${API_BASE}/gis/shivamogga/route`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        start_lat: startLat,
+                        start_lon: startLon,
+                        end_lat: endLat,
+                        end_lon: endLon
+                    })
+                });
+                
+                const data = await response.json();
+
+                if (!data.found) {
+                    // If backend threw a 500 error, it sends { "detail": "..." }
+                    const errorMsg = data.message || data.detail || "Unknown backend error";
+                    alert("Could not calculate route: " + errorMsg);
+                    detailsBox.style.display = 'none';
+                    return;
+                }
+
+                // 1. Draw Polyline
+                if (currentRouteLine) map.removeLayer(currentRouteLine);
+                const latLngs = data.coordinates.map(c => [c.latitude, c.longitude]);
+                currentRouteLine = L.polyline(latLngs, { color: '#3b82f6', weight: 5, opacity: 0.8 }).addTo(map);
+                
+                // Fit map to route bounds
+                map.fitBounds(currentRouteLine.getBounds(), { padding: [50, 50] });
+
+                // 2. Update Details Box
+                document.getElementById('routeDist').innerText = data.distance_km;
+                document.getElementById('routeTime').innerText = data.travel_time_min;
+                map.closePopup();
+
+            } catch (error) {
+                console.error("Routing error:", error);
+                alert("Routing failed. Check backend console.");
+                detailsBox.style.display = 'none';
+            }
+        }
+
+        // Clear route from map
+        function clearRoute() {
+            if (currentRouteLine) map.removeLayer(currentRouteLine);
+            document.getElementById('routeDetails').style.display = 'none';
+        }
+
+        // Basic Search Filter
+        function filterRecords() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allLandslides.filter(r => 
+                (r.district && r.district.toLowerCase().includes(query)) ||
+                (r.location_name && r.location_name.toLowerCase().includes(query)) ||
+                (r.source_record_id && r.source_record_id.includes(query))
+            );
+            renderLandslides(filtered);
+        }
+
+        // Start everything
+        initMap();
+        loadLandslides();
+    </script>
+</body>
+</html>

@@ -27,6 +27,13 @@ from backend.app.api.hospital.osm_routes import router as osm_hospital_router
 
 from backend.app.api.hospital.hospital_routes import router as hospital_router
 
+
+from backend.app.api.shivamogga.shivamogga_routes import router as shivamogga_router
+
+
+from backend.app.api.shivamogga.shivamogga_route_routes import router as shivamogga_route_router
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Start background earthquake synchronization
@@ -73,6 +80,10 @@ app.include_router(osm_hospital_router)
 
 # ... (inside app setup)
 app.include_router(hospital_router)
+
+app.include_router(shivamogga_router)
+
+app.include_router(shivamogga_route_router)
 
 @app.get("/api/v1/health")
 def health_check():
