@@ -1,3 +1,4 @@
+from database.connection import get_connection
 from database.shivamogga.shivamogga_repository import (
     get_shivamogga_landslides,
     get_shivamogga_landslide_areas,
@@ -30,3 +31,14 @@ def fetch_hospitals() -> dict:
         "count": len(records),
         "hospitals": records
     }
+
+def fetch_emergency_services() -> dict:
+    conn = get_connection() # Make sure to import this
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM shivamogga_emergency_services")
+        records = cursor.fetchall()
+        return {"count": len(records), "services": records}
+    finally:
+        cursor.close()
+        conn.close()

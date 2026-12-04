@@ -1,3 +1,5 @@
+from backend.app.services.shivamogga.shivamogga_service import fetch_emergency_services
+
 from fastapi import APIRouter, Query
 from backend.app.services.shivamogga.shivamogga_service import fetch_landslides, fetch_hospitals
 
@@ -19,3 +21,21 @@ def get_landslides(
 def get_hospitals():
     """Return Shivamogga OSM hospital records."""
     return fetch_hospitals()
+
+@router.get("/emergency-services")
+def get_emergency_services():
+    return fetch_emergency_services()
+
+from database.connection import get_connection
+
+@router.get("/emergency-services")
+def get_emergency_services():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM shivamogga_emergency_services")
+        records = cursor.fetchall()
+        return {"count": len(records), "services": records}
+    finally:
+        cursor.close()
+        conn.close()

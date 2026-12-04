@@ -83,16 +83,18 @@
         let hospitalMarkers = [];
         let currentRouteLine = null;
         let landslideMarker = null;
+        let emergencyMarkers = [];
 
         // Base URLs (adjusted for your local server)
         const API_BASE = "http://127.0.0.1:8000/api/v1";
 
         // Initialize Map
         function initMap() {
-            map = L.map('map').setView([13.9, 75.5], 9); // Centered on Shivamogga
+            map = L.map('map').setView([13.9, 75.5], 9); 
             
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors',
+            // Use HOT tiles for detailed streets
+            L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors, HOT',
                 maxZoom: 19
             }).addTo(map);
         }
@@ -152,12 +154,54 @@
                     html: `<div style="background:#ef4444; width:20px; height:20px; border-radius:50%; border:3px solid white;"></div>`,
                     iconSize: [20, 20]
                 })
-            }).addTo(map).bindPopup(`<b>Landslide</b><br>${record.location_name}`);
+            }).addTo(map).bindPopup(`
+                <div style="text-align: center;">
+                    <b>Landslide: ${record.location_name || 'Unknown'}</b><br><br>
+                    <button onclick="autoRoute(${record.latitude}, ${record.longitude})" style="padding: 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%; margin-bottom: 5px;">
+                        <i class="fa-solid fa-bolt"></i> Automatic Route (Nearest)
+                    </button>
+                    <button onclick="enableManualMode()" style="padding: 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%;">
+                        <i class="fa-solid fa-hand-pointer"></i> Manual Route (Select)
+                    </button>
+                </div>
+            `);
 
             // 3. Fetch Nearby Hospitals
             await loadNearbyHospitals(record.latitude, record.longitude);
-        }
+            await loadEmergencyServices(record.latitude, record.longitude);
 
+            // 4. Fetch Nearby Emergency Services (NEW)
+        }
+        async function loadEmergencyServices(centerLat, centerLon) {
+            emergencyMarkers.forEach(m => map.removeLayer(m));
+            emergencyMarkers = [];
+
+            const response = await fetch(`${API_BASE}/gis/shivamogga/emergency-services`);
+            const data = await response.json();
+
+            data.services.forEach(service => {
+                // Different colors for police, fire, and shelter
+                let color = '#3b82f6'; // Blue for Shelters
+                if (service.service_type === 'police') color = '#8b5cf6'; // Purple
+                if (service.service_type === 'fire_station') color = '#ef4444'; // Red
+
+                const marker = L.marker([service.latitude, service.longitude], {
+                    icon: L.divIcon({
+                        className: 'custom-icon',
+                        html: `<div style="background:${color}; width:16px; height:16px; border-radius:50%; border:2px solid white;"></div>`,
+                        iconSize: [16, 16]
+                    })
+                }).addTo(map);
+
+                marker.bindPopup(`
+                    <b>${service.name}</b><br>
+                    Type: ${service.service_type}<br>
+                    <button onclick="calculateRoute(${centerLat}, ${centerLon}, ${service.latitude}, ${service.longitude}, '${service.name}')" style="margin-top:5px; padding:4px; background:#3b82f6; color:white; border:none; border-radius:4px; cursor:pointer;">Route to Service</button>
+                `);
+                
+                emergencyMarkers.push(marker);
+            });
+        }
         // Load and Render Hospitals
         async function loadNearbyHospitals(centerLat, centerLon) {
             // Clear old hospital markers
@@ -242,6 +286,67 @@
                 detailsBox.style.display = 'none';
             }
         }
+
+
+        // 1. Automatic Routing: Find the nearest service and route instantly
+        async function autoRoute(startLat, startLon) {
+            map.closePopup();
+            
+            // We need to find the nearest hospital or shelter
+            let nearestMarker = null;
+            let shortestDistance = Infinity;
+            let nearestName = "";
+            
+            // Combine all hospital and emergency markers into one list
+            const allTargets = [...hospitalMarkers, ...emergencyMarkers];
+
+            if (allTargets.length === 0) {
+                alert("No hospitals or shelters loaded yet.");
+                return;
+            }
+
+            // Loop through and find the closest one using straight-line distance
+            allTargets.forEach(marker => {
+                const latlng = marker.getLatLng();
+                // Haversine formula for distance
+                const R = 6371; // km
+                const dLat = (latlng.lat - startLat) * Math.PI / 180;
+                const dLon = (latlng.lng - startLon) * Math.PI / 180;
+                const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                          Math.cos(startLat * Math.PI / 180) * Math.cos(latlng.lat * Math.PI / 180) * 
+                          Math.sin(dLon/2) * Math.sin(dLon/2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                const distance = R * c;
+
+                if (distance < shortestDistance) {
+                    shortestDistance = distance;
+                    nearestMarker = marker;
+                    // Extract the name from the popup content (it's the first <b> tag)
+                    const popupContent = marker.getPopup().getContent();
+                    nearestName = popupContent.split('<b>')[1].split('</b>')[0];
+                }
+            });
+
+            // Route to the nearest target
+            if (nearestMarker) {
+                const targetLatLng = nearestMarker.getLatLng();
+                alert(`Automatic Routing: Finding closest facility... (${nearestName})`);
+                calculateRoute(startLat, startLon, targetLatLng.lat, targetLatLng.lng, nearestName);
+            }
+        }
+
+        // 2. Manual Mode: Just close the popup and let the user click a green/red/blue dot
+        function enableManualMode() {
+            map.closePopup();
+            // The user will just click any hospital/shelter dot, and the existing route button will work.
+        }
+
+
+
+
+
+
+
 
         // Clear route from map
         function clearRoute() {
