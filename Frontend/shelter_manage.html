@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQAI - Shelter Management</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/components.css">
+
+    <style>
+        .manage-container { max-width: 900px; margin: 40px auto; padding: 20px; padding-bottom: 100px; }
+        .card { background: white; border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card h3 { margin-top: 0; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px; }
+        .login-box { text-align: center; padding: 40px; }
+        .login-box input { width: 100%; max-width: 400px; padding: 12px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 15px; margin-bottom: 15px; font-family: monospace; }
+        .login-box button { padding: 12px 30px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .login-box button:hover { background: #059669; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .info-item { background: #f1f5f9; padding: 12px; border-radius: 8px; }
+        .info-item .label { font-size: 12px; color: #64748b; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
+        .info-item .value { font-size: 14px; color: #1e293b; font-weight: 500; }
+        .live-input { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; width: 100%; }
+        .save-btn { width: 100%; padding: 14px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 15px; }
+        .save-btn:hover { background: #059669; }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .history-table th { background: #1e293b; color: white; padding: 10px; text-align: left; }
+        .history-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        .history-table tr:hover { background: #f8fafc; }
+        .badge-approved { background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    </style>
+</head>
+<body style="background: #f8fafc; overflow-y: auto; min-height: 100vh; margin: 0;">
+
+    <header class="top-header-bar">
+        <div class="header-brand-group">
+            <div class="brand-badge"><i class="fa-solid fa-house-chimney"></i></div>
+            <span class="brand-name">ResQAI</span>
+            <span class="brand-sub">Shelter Management Portal</span>
+        </div>
+    </header>
+
+    <div class="manage-container">
+
+        <!-- Login -->
+        <div id="loginSection" class="card login-box">
+            <i class="fa-solid fa-lock" style="font-size: 40px; color: #10b981; margin-bottom: 15px;"></i>
+            <h2 style="color: #1e293b; margin-bottom: 10px;">Shelter Administrator Login</h2>
+            <p style="color: #64748b; font-size: 14px; margin-bottom: 25px;">Enter your shelter's management key (provided by NDMA admin).</p>
+            <input type="text" id="mgmtKeyInput" placeholder="Paste your management key here" />
+            <br>
+            <button onclick="login()">Login</button>
+            <p id="loginError" style="color: #ef4444; font-size: 13px; margin-top: 10px; display: none;"></p>
+        </div>
+
+        <!-- Manage Section -->
+        <div id="manageSection" style="display: none;">
+            
+            <!-- Shelter Info -->
+            <div class="card">
+                <h3><i class="fa-solid fa-house-chimney"></i> Shelter Information <span class="badge-approved">APPROVED</span></h3>
+                <div class="info-grid" id="shelterInfo"></div>
+            </div>
+
+            <!-- Live Availability -->
+            <div class="card">
+                <h3><i class="fa-solid fa-people-roof"></i> Update Live Availability</h3>
+                <p style="color: #64748b; font-size: 13px; margin-bottom: 20px;">Update the current live numbers. All updates are timestamped and recorded in history.</p>
+                <div class="info-grid">
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Available Capacity</label>
+                        <input type="number" class="live-input" id="upd_capacity" min="0">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Available Rooms</label>
+                        <input type="number" class="live-input" id="upd_rooms" min="0">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Food Status</label>
+                        <select class="live-input" id="upd_food">
+                            <option value="Available">Available</option>
+                            <option value="Low">Low</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Water Status</label>
+                        <select class="live-input" id="upd_water">
+                            <option value="Available">Available</option>
+                            <option value="Low">Low</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Sanitation Status</label>
+                        <select class="live-input" id="upd_sanitation">
+                            <option value="Available">Available</option>
+                            <option value="Low">Low</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Operational Status</label>
+                        <select class="live-input" id="upd_status">
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="FULL">FULL</option>
+                            <option value="CLOSED">CLOSED</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 600; color: #1e293b;">Updated By</label>
+                        <input type="text" class="live-input" id="upd_by" placeholder="Your name">
+                    </div>
+                </div>
+                <button class="save-btn" id="saveBtn" onclick="saveAvailability()"><i class="fa-solid fa-save"></i> Save Update</button>
+                <p id="saveMsg" style="text-align: center; font-size: 13px; margin-top: 10px; display: none;"></p>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Updates (Last 50)</h3>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Capacity</th>
+                            <th>Rooms</th>
+                            <th>Food</th>
+                            <th>Water</th>
+                            <th>Status</th>
+                            <th>Updated By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr><td colspan="7" style="text-align: center; color: #64748b;">Loading history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <button onclick="logout()" style="width: 100%; padding: 12px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;">Logout</button>
+        </div>
+
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8000/api/v1/shelters';
+        let currentShelter = null;
+
+        async function login() {
+            const key = document.getElementById('mgmtKeyInput').value.trim();
+            if (!key) {
+                showLoginError("Please enter your management key.");
+                return;
+            }
+
+            const res = await fetch(`${API_URL}/me`, {
+                headers: { 'x-management-key': key }
+            });
+
+            if (!res.ok) {
+                showLoginError("Invalid management key.");
+                return;
+            }
+
+            currentShelter = await res.json();
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('manageSection').style.display = 'block';
+            
+            renderShelterInfo();
+            loadHistory(currentShelter.id);
+        }
+
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.innerText = msg;
+            el.style.display = 'block';
+        }
+
+        function renderShelterInfo() {
+            const h = currentShelter;
+            document.getElementById('shelterInfo').innerHTML = `
+                <div class="info-item"><div class="label">Name</div><div class="value">${h.shelter_name}</div></div>
+                <div class="info-item"><div class="label">Type</div><div class="value">${h.shelter_type}</div></div>
+                <div class="info-item"><div class="label">District</div><div class="value">${h.district || '-'}</div></div>
+                <div class="info-item"><div class="label">City</div><div class="value">${h.city || '-'}</div></div>
+                <div class="info-item"><div class="label">Total Capacity</div><div class="value">${h.total_capacity}</div></div>
+                <div class="info-item"><div class="label">Total Rooms</div><div class="value">${h.total_rooms}</div></div>
+                <div class="info-item"><div class="label">Admin</div><div class="value">${h.admin_name || '-'}</div></div>
+                <div class="info-item"><div class="label">Admin Phone</div><div class="value">${h.admin_phone || '-'}</div></div>
+            `;
+            document.getElementById('upd_capacity').value = h.available_capacity ?? 0;
+            document.getElementById('upd_rooms').value = h.available_rooms ?? 0;
+            document.getElementById('upd_food').value = h.food_status || 'Available';
+            document.getElementById('upd_water').value = h.water_status || 'Available';
+            document.getElementById('upd_sanitation').value = h.sanitation_status || 'Available';
+            document.getElementById('upd_status').value = h.operational_status || 'ACTIVE';
+            document.getElementById('upd_by').value = h.admin_name || '';
+        }
+
+        async function saveAvailability() {
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+            const payload = {
+                available_capacity: parseInt(document.getElementById('upd_capacity').value) || 0,
+                available_rooms: parseInt(document.getElementById('upd_rooms').value) || 0,
+                food_status: document.getElementById('upd_food').value,
+                water_status: document.getElementById('upd_water').value,
+                sanitation_status: document.getElementById('upd_sanitation').value,
+                operational_status: document.getElementById('upd_status').value,
+                updated_by: document.getElementById('upd_by').value || null
+            };
+
+            const key = document.getElementById('mgmtKeyInput').value.trim();
+
+            try {
+                const res = await fetch(`${API_URL}/${currentShelter.id}/availability`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-management-key': key
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const msg = document.getElementById('saveMsg');
+                if (res.ok) {
+                    msg.innerText = "✅ Availability updated successfully!";
+                    msg.style.color = "#10b981";
+                    msg.style.display = 'block';
+                    loadHistory(currentShelter.id);
+                } else {
+                    msg.innerText = "❌ Update failed.";
+                    msg.style.color = "#ef4444";
+                    msg.style.display = 'block';
+                }
+            } catch (err) {
+                alert("Failed to connect to backend.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-save"></i> Save Update';
+            }
+        }
+
+        async function loadHistory(shelterId) {
+            try {
+                const res = await fetch(`${API_URL}/${shelterId}/history`, {
+                    headers: { 'x-admin-key': 'resqai-admin-2026' }
+                });
+                const rows = await res.json();
+                const tbody = document.getElementById('historyBody');
+                
+                if (rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #64748b;">No updates yet.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(r => `
+                    <tr>
+                        <td>${new Date(r.updated_at).toLocaleString()}</td>
+                        <td>${r.available_capacity ?? '-'}</td>
+                        <td>${r.available_rooms ?? '-'}</td>
+                        <td>${r.food_status || '-'}</td>
+                        <td>${r.water_status || '-'}</td>
+                        <td>${r.operational_status || '-'}</td>
+                        <td>${r.updated_by || '-'}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function logout() {
+            currentShelter = null;
+            document.getElementById('mgmtKeyInput').value = '';
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('manageSection').style.display = 'none';
+            document.getElementById('loginError').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

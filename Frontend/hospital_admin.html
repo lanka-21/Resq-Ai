@@ -42,9 +42,19 @@
         <div id="pending-list" class="pending-grid">
             <!-- Cards will be loaded here -->
         </div>
+
+        <!-- Approved Hospitals Section (moved out of pending-list) -->
+        <h2 style="margin-top: 50px; color: #1e293b;"><i class="fa-solid fa-circle-check" style="color: #10b981;"></i> Approved Hospitals</h2>
+        <p style="color: #64748b; margin-bottom: 20px;">Manage approved hospitals and share their management keys.</p>
+        <div id="approved-list" class="pending-grid"></div>
     </div>
 
     <script>
+
+                // Check if logged in
+        if (!sessionStorage.getItem('resqai_admin_key')) {
+            window.location.href = 'admin_login.html';
+        }
         const ADMIN_KEY = 'resqai-admin-2026';
         const API_URL = 'http://127.0.0.1:8000/api/v1/hospitals';
 
@@ -115,6 +125,65 @@
 
         // Load on page start
         loadPendingHospitals();
+
+            async function loadApprovedHospitals() {
+            const container = document.getElementById('approved-list');
+            try {
+                const res = await fetch(`${API_URL}/approved`);
+                const data = await res.json();
+
+                if (data.length === 0) {
+                    container.innerHTML = '<p style="color: #64748b;">No approved hospitals yet.</p>';
+                    return;
+                }
+
+                container.innerHTML = data.map(h => `
+                    <div class="hospital-card" style="border-top-color: #10b981;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <h3>${h.hospital_name}</h3>
+                            <span class="badge-approved">APPROVED</span>
+                        </div>
+                        <p><i class="fa-solid fa-location-dot"></i> ${h.address}</p>
+                        <p><i class="fa-solid fa-bed"></i> Beds: ${h.total_beds} | Available: ${h.available_beds || 0}</p>
+                        <p><i class="fa-solid fa-truck-medical"></i> Ambulances: ${h.ambulance_count}</p>
+                        <div class="btn-group" style="margin-top: 15px;">
+                            <button onclick="generateKey(${h.id})" style="flex: 1; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                <i class="fa-solid fa-key"></i> Generate Key
+                            </button>
+                            <button onclick="openManage(${h.id})" style="flex: 1; padding: 10px; background: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                                <i class="fa-solid fa-gear"></i> Manage
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                container.innerHTML = '<p style="color: #ef4444;">Failed to load approved hospitals.</p>';
+            }
+        }
+
+        async function generateKey(id) {
+            if (!confirm("Generate a new management key? This will invalidate the previous key.")) return;
+            try {
+                const res = await fetch(`${API_URL}/${id}/generate-key`, {
+                    method: 'POST',
+                    headers: { 'x-admin-key': ADMIN_KEY }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`Management Key for ${data.hospital_name}:\n\n${data.management_key}\n\nShare this with the hospital admin.`);
+                } else {
+                    alert("Error: " + data.detail);
+                }
+            } catch (err) { alert("Failed to generate key."); }
+        }
+
+        function openManage(id) {
+            // Open the management page in a new tab
+            window.open(`hospital_manage.html?id=${id}`, '_blank');
+        }
+
+        // Call this on page load
+        loadApprovedHospitals();
     </script>
 </body>
 </html>

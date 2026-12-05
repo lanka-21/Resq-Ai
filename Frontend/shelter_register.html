@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQAI - Shelter Registration</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/components.css">
+
+    <style>
+        .form-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 30px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 100px;
+        }
+        .form-section { margin-bottom: 25px; }
+        .form-section h3 { font-size: 16px; color: #2563eb; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #1e293b; }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #2563eb; }
+        #map-picker { height: 300px; width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid #cbd5e1; }
+        .submit-btn {
+            width: 100%; padding: 15px; background: #10b981; color: white; border: none; 
+            border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 20px;
+        }
+        .submit-btn:hover { background: #059669; }
+        .success-msg { display: none; padding: 20px; background: #dcfce7; color: #166534; border-radius: 8px; margin-top: 20px; text-align: center; font-weight: 600;}
+        .checkbox-row { display: flex; gap: 30px; margin-top: 10px; }
+        .checkbox-row label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+    </style>
+</head>
+<body style="background: #f8fafc; overflow-y: auto; min-height: 100vh; margin: 0; padding-bottom: 50px;">
+
+    <header class="top-header-bar">
+        <div class="header-brand-group">
+            <div class="brand-badge"><i class="fa-solid fa-house-chimney"></i></div>
+            <span class="brand-name">ResQAI</span>
+            <span class="brand-sub">Shelter Resource Registration</span>
+        </div>
+    </header>
+
+    <div class="form-container">
+        <h2 style="margin-bottom: 10px; color: #1e293b;"><i class="fa-solid fa-house-chimney"></i> Register Shelter / Relief Camp</h2>
+        <p style="color: #64748b; font-size: 14px; margin-bottom: 30px;">Submit shelter details for NDMA authority approval. Approved shelters will appear on the ResQAI disaster map.</p>
+
+        <form id="shelterForm" onsubmit="return false;">
+            <!-- Basic Info -->
+            <div class="form-section">
+                <h3>1. Basic Information</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Shelter Name *</label>
+                        <input type="text" id="shelter_name" required placeholder="e.g. Sagar Relief Camp">
+                    </div>
+                    <div class="form-group">
+                        <label>Shelter Type *</label>
+                        <select id="shelter_type" required>
+                            <option value="Relief Camp">Relief Camp</option>
+                            <option value="Community Hall">Community Hall</option>
+                            <option value="School">School</option>
+                            <option value="Temple">Temple</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Contact Number *</label>
+                        <input type="text" id="contact_number" required placeholder="e.g. 08182-123456">
+                    </div>
+                    <div class="form-group">
+                        <label>Emergency Contact</label>
+                        <input type="text" id="emergency_contact" placeholder="24/7 emergency line">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" placeholder="shelter@gov.in">
+                </div>
+                <div class="form-group">
+                    <label>Full Address *</label>
+                    <textarea id="address" required rows="2" placeholder="Enter full physical address"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>State</label>
+                        <input type="text" id="state" placeholder="e.g. Karnataka">
+                    </div>
+                    <div class="form-group">
+                        <label>District</label>
+                        <input type="text" id="district" placeholder="e.g. Shivamogga">
+                    </div>
+                    <div class="form-group">
+                        <label>City / Town</label>
+                        <input type="text" id="city" placeholder="e.g. Sagar">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Administrator -->
+            <div class="form-section">
+                <h3>2. Shelter Administrator</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Admin Name</label>
+                        <input type="text" id="admin_name" placeholder="Full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Phone</label>
+                        <input type="text" id="admin_phone" placeholder="e.g. 9876543210">
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Email</label>
+                        <input type="email" id="admin_email" placeholder="admin@shelter.in">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Capacity -->
+            <div class="form-section">
+                <h3>3. Capacity</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Total Capacity *</label>
+                        <input type="number" id="total_capacity" required min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Available Capacity</label>
+                        <input type="number" id="available_capacity" min="0" value="0">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Total Rooms</label>
+                        <input type="number" id="total_rooms" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Available Rooms</label>
+                        <input type="number" id="available_rooms" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Facilities -->
+            <div class="form-section">
+                <h3>4. Facilities</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Food Status</label>
+                        <select id="food_status">
+                            <option value="Available">Available</option>
+                            <option value="Low">Low</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Water Status</label>
+                        <select id="water_status">
+                            <option value="Available">Available</option>
+                            <option value="Low">Low</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Sanitation Status</label>
+                        <select id="sanitation_status">
+                            <option value="Available">Available</option>
+                            <option value="Low">Low</option>
+                            <option value="Not Available">Not Available</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="checkbox-row">
+                    <label><input type="checkbox" id="medical_aid"> Medical Aid Available</label>
+                    <label><input type="checkbox" id="power_backup"> Power Backup</label>
+                </div>
+            </div>
+
+            <!-- Operational Status -->
+            <div class="form-section">
+                <h3>5. Operational Status</h3>
+                <div class="form-group">
+                    <label>Current Status</label>
+                    <select id="operational_status">
+                        <option value="ACTIVE">ACTIVE (Accepting People)</option>
+                        <option value="FULL">FULL (At Capacity)</option>
+                        <option value="CLOSED">CLOSED (Not Operating)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Location -->
+            <div class="form-section">
+                <h3>6. Map Location *</h3>
+                <p style="font-size: 12px; color: #64748b;">Click on the map or drag the red pin to set the shelter's exact location.</p>
+                <div id="map-picker"></div>
+                <div class="form-row" style="margin-top: 10px;">
+                    <div class="form-group">
+                        <label>Latitude</label>
+                        <input type="text" id="latitude" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Longitude</label>
+                        <input type="text" id="longitude" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <i class="fa-solid fa-paper-plane"></i> Submit Registration
+            </button>
+            
+            <div id="successMsg" class="success-msg">
+                <i class="fa-solid fa-circle-check"></i> Shelter registration submitted! Pending NDMA approval.
+            </div>
+        </form>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const API_URL = 'http://127.0.0.1:8000/api/v1/shelters';
+
+        // Initialize map centered on Shivamogga
+        const map = L.map('map-picker').setView([13.9299, 75.5681], 9);
+        L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors, HOT',
+            maxZoom: 19
+        }).addTo(map);
+
+        let marker = L.marker([13.9299, 75.5681], { draggable: true }).addTo(map);
+
+        marker.on('dragend', function() {
+            const pos = marker.getLatLng();
+            document.getElementById('latitude').value = pos.lat.toFixed(6);
+            document.getElementById('longitude').value = pos.lng.toFixed(6);
+        });
+
+        map.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            document.getElementById('latitude').value = e.latlng.lat.toFixed(6);
+            document.getElementById('longitude').value = e.latlng.lng.toFixed(6);
+        });
+
+        // Set default coordinates
+        document.getElementById('latitude').value = '13.929900';
+        document.getElementById('longitude').value = '75.568100';
+
+        // Prevent Enter from submitting
+        document.getElementById('shelterForm').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+            }
+        });
+
+        // Only submit on button click
+        document.getElementById('submitBtn').addEventListener('click', async (e) => {
+            e.preventDefault();
+
+            // Validate required fields
+            const requiredFields = ['shelter_name', 'contact_number', 'address', 'total_capacity', 'latitude', 'longitude'];
+            for (let field of requiredFields) {
+                if (!document.getElementById(field).value) {
+                    alert(`Please fill in the ${field.replace('_', ' ')} field.`);
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+            btn.disabled = true;
+
+            const payload = {
+                shelter_name: document.getElementById('shelter_name').value,
+                shelter_type: document.getElementById('shelter_type').value,
+                contact_number: document.getElementById('contact_number').value,
+                emergency_contact: document.getElementById('emergency_contact').value || null,
+                email: document.getElementById('email').value || null,
+                address: document.getElementById('address').value,
+                state: document.getElementById('state').value || null,
+                district: document.getElementById('district').value || null,
+                city: document.getElementById('city').value || null,
+                admin_name: document.getElementById('admin_name').value || null,
+                admin_phone: document.getElementById('admin_phone').value || null,
+                admin_email: document.getElementById('admin_email').value || null,
+                total_capacity: parseInt(document.getElementById('total_capacity').value) || 0,
+                available_capacity: parseInt(document.getElementById('available_capacity').value) || 0,
+                total_rooms: parseInt(document.getElementById('total_rooms').value) || 0,
+                available_rooms: parseInt(document.getElementById('available_rooms').value) || 0,
+                food_status: document.getElementById('food_status').value,
+                water_status: document.getElementById('water_status').value,
+                sanitation_status: document.getElementById('sanitation_status').value,
+                medical_aid: document.getElementById('medical_aid').checked,
+                power_backup: document.getElementById('power_backup').checked,
+                operational_status: document.getElementById('operational_status').value,
+                latitude: parseFloat(document.getElementById('latitude').value),
+                longitude: parseFloat(document.getElementById('longitude').value)
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    document.getElementById('shelterForm').reset();
+                    document.getElementById('successMsg').style.display = 'block';
+                    btn.style.display = 'none';
+                } else {
+                    const error = await response.json();
+                    alert("Error: " + JSON.stringify(error.detail));
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Registration';
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                alert("Failed to connect to backend server.");
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Registration';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

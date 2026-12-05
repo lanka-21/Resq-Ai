@@ -23,6 +23,7 @@
             background: #ffffff;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 100px; /* Add space at the bottom for the submit button */
         }
         .form-section { margin-bottom: 25px; }
         .form-section h3 { font-size: 16px; color: #2563eb; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
@@ -45,7 +46,7 @@
         .success-msg { display: none; padding: 20px; background: #dcfce7; color: #166534; border-radius: 8px; margin-top: 20px; text-align: center; font-weight: 600;}
     </style>
 </head>
-<body style="background: #f8fafc;">
+<body style="background: #f8fafc; overflow-y: auto; min-height: 100vh; margin: 0; padding-bottom: 50px;">
 
     <!-- Top Navbar (Matches your existing style) -->
     <header class="top-header-bar">
@@ -60,7 +61,7 @@
         <h2 style="margin-bottom: 10px; color: #1e293b;"><i class="fa-solid fa-hospital"></i> Register Hospital Facility</h2>
         <p style="color: #64748b; font-size: 14px; margin-bottom: 30px;">Submit your hospital details for NDMA authority approval. Approved hospitals will appear on the ResQAI operational map.</p>
 
-        <form id="hospitalForm">
+        <form id="hospitalForm" onsubmit="return false;">
             <!-- Basic Info -->
             <div class="form-section">
                 <h3>1. Basic Information</h3>
@@ -85,19 +86,56 @@
                         <input type="text" id="contact_number" required placeholder="e.g. 08272-228333">
                     </div>
                     <div class="form-group">
-                        <label>Email (Optional)</label>
-                        <input type="email" id="email" placeholder="hospital@gov.in">
+                        <label>Emergency Contact</label>
+                        <input type="text" id="emergency_contact" placeholder="24/7 emergency line">
                     </div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" placeholder="hospital@gov.in">
                 </div>
                 <div class="form-group">
                     <label>Full Address *</label>
                     <textarea id="address" required rows="2" placeholder="Enter full physical address"></textarea>
                 </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>State</label>
+                        <input type="text" id="state" placeholder="e.g. Karnataka">
+                    </div>
+                    <div class="form-group">
+                        <label>District</label>
+                        <input type="text" id="district" placeholder="e.g. Shivamogga">
+                    </div>
+                    <div class="form-group">
+                        <label>City / Town</label>
+                        <input type="text" id="city" placeholder="e.g. Sagar">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hospital Administrator -->
+            <div class="form-section">
+                <h3>2. Hospital Administrator</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Admin Name</label>
+                        <input type="text" id="admin_name" placeholder="Full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Phone</label>
+                        <input type="text" id="admin_phone" placeholder="e.g. 9876543210">
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Email</label>
+                        <input type="email" id="admin_email" placeholder="admin@hospital.in">
+                    </div>
+                </div>
             </div>
 
             <!-- Capacity -->
             <div class="form-section">
-                <h3>2. Capacity & Facilities</h3>
+                <h3>3. Capacity</h3>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Total Beds *</label>
@@ -108,23 +146,40 @@
                         <input type="number" id="icu_beds" required min="0" value="0">
                     </div>
                     <div class="form-group">
-                        <label>Available Beds</label>
+                        <label>Available Beds (now)</label>
                         <input type="number" id="available_beds" min="0" value="0">
                     </div>
                     <div class="form-group">
-                        <label>Available ICU Beds</label>
+                        <label>Available ICU Beds (now)</label>
                         <input type="number" id="available_icu_beds" min="0" value="0">
                     </div>
                 </div>
                 <div class="form-group" style="margin-top: 15px;">
-                    <label>Facilities (Comma separated)</label>
+                    <label>Medical Staff Count</label>
+                    <input type="number" id="medical_staff" min="0" value="0">
+                </div>
+            </div>
+
+            <!-- Facilities & Services -->
+            <div class="form-section">
+                <h3>4. Facilities & Services</h3>
+                <div class="form-group">
+                    <label>Facilities (comma separated)</label>
                     <input type="text" id="facilities" placeholder="e.g. Emergency, ICU, Blood Bank, Trauma Care">
+                </div>
+                <div class="form-group">
+                    <label>Specialties (comma separated)</label>
+                    <input type="text" id="specialties" placeholder="e.g. Cardiology, Orthopaedics, Paediatrics">
+                </div>
+                <div class="form-group">
+                    <label>Emergency Services (comma separated)</label>
+                    <input type="text" id="emergency_services" placeholder="e.g. 24/7 Trauma, Ambulance, Burn Care">
                 </div>
             </div>
 
             <!-- Ambulance -->
             <div class="form-section">
-                <h3>3. Ambulance Services</h3>
+                <h3>5. Ambulance Services</h3>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Ambulance Available?</label>
@@ -142,7 +197,7 @@
 
             <!-- Location -->
             <div class="form-section">
-                <h3>4. Map Location *</h3>
+                <h3>6. Map Location *</h3>
                 <p style="font-size: 12px; color: #64748b;">Click on the map or drag the red pin to set your hospital's exact location.</p>
                 <div id="map-picker"></div>
                 <div class="form-row" style="margin-top: 10px;">
@@ -165,7 +220,6 @@
                 <i class="fa-solid fa-circle-check"></i> Registration submitted successfully! Your hospital is now pending NDMA approval.
             </div>
         </form>
-    </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
@@ -198,25 +252,52 @@
         marker.fire('dragend', { target: marker });
 
         // --- 2. Handle Form Submission ---
-        document.getElementById('hospitalForm').addEventListener('submit', async (e) => {
-            e.preventDefault(); // Prevent page reload
+                // Prevent Enter key from submitting the form
+        document.getElementById('hospitalForm').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+            }
+        });
+
+        // Only submit when the button is clicked
+        document.getElementById('submitBtn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            
+            // Validate all required fields
+            const requiredFields = ['hospital_name', 'contact_number', 'address', 'latitude', 'longitude'];
+            for (let field of requiredFields) {
+                if (!document.getElementById(field).value) {
+                    alert(`Please fill in the ${field.replace('_', ' ')} field.`);
+                    return;
+                }
+            }
 
             const btn = document.getElementById('submitBtn');
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
             btn.disabled = true;
 
-            // Gather data
+            // Gather data (all your new fields)
             const payload = {
                 hospital_name: document.getElementById('hospital_name').value,
                 hospital_type: document.getElementById('hospital_type').value,
                 contact_number: document.getElementById('contact_number').value,
+                emergency_contact: document.getElementById('emergency_contact').value || null,
                 email: document.getElementById('email').value || null,
                 address: document.getElementById('address').value,
+                state: document.getElementById('state').value || null,
+                district: document.getElementById('district').value || null,
+                city: document.getElementById('city').value || null,
+                admin_name: document.getElementById('admin_name').value || null,
+                admin_phone: document.getElementById('admin_phone').value || null,
+                admin_email: document.getElementById('admin_email').value || null,
                 total_beds: parseInt(document.getElementById('total_beds').value) || 0,
                 icu_beds: parseInt(document.getElementById('icu_beds').value) || 0,
                 available_beds: parseInt(document.getElementById('available_beds').value) || 0,
                 available_icu_beds: parseInt(document.getElementById('available_icu_beds').value) || 0,
+                medical_staff: parseInt(document.getElementById('medical_staff').value) || 0,
                 facilities: document.getElementById('facilities').value || null,
+                specialties: document.getElementById('specialties').value || null,
+                emergency_services: document.getElementById('emergency_services').value || null,
                 ambulance_available: document.getElementById('ambulance_available').value === 'true',
                 ambulance_count: parseInt(document.getElementById('ambulance_count').value) || 0,
                 latitude: parseFloat(document.getElementById('latitude').value),

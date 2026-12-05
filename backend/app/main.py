@@ -1,6 +1,6 @@
 from backend.app.rag.landslide.api.rag_routes import router as rag_router
 # ...
-
+from backend.app.api.shelter.shelter_routes import router as shelter_router
 
 from contextlib import asynccontextmanager
 
@@ -76,6 +76,7 @@ app.include_router(digital_twin_router)
 app.include_router(landslide_router) # <-- ADD THIS LINE
 app.include_router(rag_router)
 app.include_router(osm_hospital_router)
+app.include_router(shelter_router)
 
 
 # ... (inside app setup)

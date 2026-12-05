@@ -62,8 +62,34 @@
     <!-- Right Panel -->
     <div class="map-container">
         <div id="map"></div>
+
+
+                <!-- Layer Toggle -->
+        <div class="map-toggle-panel" style="position: absolute; top: 20px; right: 20px; z-index: 1000; background: #1e293b; padding: 15px; border-radius: 8px; border: 1px solid #334155; color: white; font-size: 13px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="font-weight: 600; margin-bottom: 5px;"><i class="fa-solid fa-layer-group"></i> Map Layers</div>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="toggle-osm" checked onchange="toggleLayers()"> OSM Facilities (Green/Blue)
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="toggle-registered" checked onchange="toggleLayers()"> 
+                <span style="color: #1e3a8a; font-weight: 600;">◉</span> Registered Hospitals (Blue) & 
+                <span style="color: #065f46; font-weight: 600;">◉</span> Shelters (Green)
+            </label>
+        </div>
                 <!-- Map Legend -->
         <div class="map-legend" style="position: absolute; bottom: 30px; left: 30px; background: #1e293b; padding: 15px; border-radius: 8px; border: 1px solid #334155; z-index: 1000; font-size: 13px;">
+
+
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 14px; height: 14px; background: #1e3a8a; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid white; margin-right: 8px;"></div> Registered Hospital
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 14px; height: 14px; background: #065f46; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid white; margin-right: 8px;"></div> Registered Shelter
+            </div>
+
+
+
+
             <h4 style="margin-bottom: 8px; font-weight: 600;"><i class="fa-solid fa-map"></i> Map Legend</h4>
             <div style="display: flex; align-items: center; margin-bottom: 4px;">
                 <div style="width: 12px; height: 12px; background: #ef4444; border-radius: 50%; margin-right: 8px;"></div> Landslide Location
@@ -106,6 +132,8 @@
         let landslideMarker = null;
         let emergencyMarkers = [];
         let currentDangerCircle = null;
+        let registeredHospitalMarkers = [];
+        let registeredShelterMarkers = [];
 
         // Base URLs (adjusted for your local server)
         const API_BASE = "http://127.0.0.1:8000/api/v1";
@@ -161,6 +189,11 @@
 
         // Handle Landslide Selection
         async function selectLandslide(record, cardElement) {
+
+
+
+            window.currentLandslideLat = record.latitude;
+            window.currentLandslideLng = record.longitude;
             // Highlight selected card
             document.querySelectorAll('.record-card').forEach(c => c.classList.remove('active'));
             cardElement.classList.add('active');
@@ -298,6 +331,7 @@
         // Calculate Route via API
         async function calculateRoute(startLat, startLon, endLat, endLon, hospitalName, volume = null) {
             // Show loading state
+            console.log("Routing from", startLat, startLon, "to", endLat, endLon);
             const detailsBox = document.getElementById('routeDetails');
             detailsBox.style.display = 'block';
             document.getElementById('routeDist').innerText = "Calculating...";
@@ -349,6 +383,7 @@
                 alert("Routing failed. Check backend console.");
                 detailsBox.style.display = 'none';
             }
+            window.calculateRoute = calculateRoute;
         }
 
 
@@ -432,6 +467,119 @@
         // Start everything
         initMap();
         loadLandslides();
+
+
+
+
+                // ------------------------------------------------
+        // PHASE 3: Registered Facilities (Live Capacity)
+        // ------------------------------------------------
+        async function loadRegisteredFacilities() {
+            // Clear old markers
+            registeredHospitalMarkers.forEach(m => map.removeLayer(m));
+            registeredShelterMarkers.forEach(m => map.removeLayer(m));
+            registeredHospitalMarkers = [];
+            registeredShelterMarkers = [];
+
+            try {
+                // Fetch approved hospitals
+                const hospRes = await fetch(`http://127.0.0.1:8000/api/v1/hospitals/approved`);
+                const hospitals = await hospRes.json();
+
+                hospitals.forEach(h => {
+                    const marker = L.marker([h.latitude, h.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-icon',
+                            html: `<div style="background:#1e3a8a; width:36px; height:36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center;">
+                                <i class="fa-solid fa-hospital" style="transform: rotate(45deg); color: white; font-size: 16px;"></i>
+                            </div>`,
+                            iconSize: [36, 36],
+                            iconAnchor: [18, 36], // points to the bottom tip of the pin
+                            popupAnchor: [0, -36]
+                        })
+                    }).addTo(map);
+
+                    marker.bindPopup(`
+                        <div style="min-width: 200px;">
+                            <b><i class="fa-solid fa-hospital"></i> ${h.hospital_name}</b><br>
+                            <span style="color: #10b981; font-weight: 600;">✅ REGISTERED</span><br>
+                            <hr style="margin: 8px 0;">
+                            <div style="font-size: 13px;">
+                                <b>Beds:</b> ${h.available_beds ?? 0} available / ${h.total_beds} total<br>
+                                <b>ICU:</b> ${h.available_icu_beds ?? 0} available / ${h.icu_beds} total<br>
+                                <b>Ambulances:</b> ${h.ambulance_count ?? 0}<br>
+                                <b>Admin:</b> ${h.admin_name || 'N/A'}<br>
+                                <b>Contact:</b> ${h.contact_number}
+                            </div>
+                            <button onclick="window.calculateRoute(${window.currentLandslideLat || 13.9}, ${window.currentLandslideLng || 75.5}, ${h.latitude}, ${h.longitude}, '${h.hospital_name.replace(/'/g, "\\'")}', window.currentLandslideVolume)" style="margin-top:8px; padding:6px; background:#1e3a8a; color:white; border:none; border-radius:4px; cursor:pointer; width:100%;">
+                                <i class="fa-solid fa-route"></i> Route to Hospital
+                            </button>
+                        </div>
+                    `);
+                    registeredHospitalMarkers.push(marker);
+                });
+
+                // Fetch approved shelters
+                const shelRes = await fetch(`http://127.0.0.1:8000/api/v1/shelters/approved`);
+                const shelters = await shelRes.json();
+
+                shelters.forEach(s => {
+                    const marker = L.marker([s.latitude, s.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-icon',
+                            html: `<div style="background:#065f46; width:36px; height:36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center;">
+                                <i class="fa-solid fa-house-chimney" style="transform: rotate(45deg); color: white; font-size: 16px;"></i>
+                            </div>`,
+                            iconSize: [36, 36],
+                            iconAnchor: [18, 36],
+                            popupAnchor: [0, -36]
+                        })
+                    }).addTo(map);
+                    marker.bindPopup(`
+                        <div style="min-width: 200px;">
+                            <b><i class="fa-solid fa-house-chimney"></i> ${s.shelter_name}</b><br>
+                            <span style="color: #10b981; font-weight: 600;">✅ REGISTERED</span><br>
+                            <hr style="margin: 8px 0;">
+                            <div style="font-size: 13px;">
+                                <b>Capacity:</b> ${s.available_capacity ?? 0} available / ${s.total_capacity} total<br>
+                                <b>Rooms:</b> ${s.available_rooms ?? 0} available / ${s.total_rooms} total<br>
+                                <b>Food:</b> ${s.food_status}<br>
+                                <b>Water:</b> ${s.water_status}<br>
+                                <b>Status:</b> ${s.operational_status}<br>
+                                <b>Admin:</b> ${s.admin_name || 'N/A'}
+                            </div>
+                            <button onclick="window.calculateRoute(${window.currentLandslideLat || 13.9}, ${window.currentLandslideLng || 75.5}, ${s.latitude}, ${s.longitude}, '${s.shelter_name.replace(/'/g, "\\'")}', window.currentLandslideVolume)" style="margin-top:8px; padding:6px; background:#065f46; color:white; border:none; border-radius:4px; cursor:pointer; width:100%;">
+                                <i class="fa-solid fa-route"></i> Route to Shelter
+                            </button>
+                        </div>
+                    `);
+                    registeredShelterMarkers.push(marker);
+                });
+
+            } catch (err) {
+                console.error("Error loading registered facilities:", err);
+            }
+        }
+
+        function toggleLayers() {
+            const showOsm = document.getElementById('toggle-osm').checked;
+            const showReg = document.getElementById('toggle-registered').checked;
+
+            // Toggle OSM markers (existing logic)
+            hospitalMarkers.forEach(m => showOsm ? m.addTo(map) : map.removeLayer(m));
+            emergencyMarkers.forEach(m => showOsm ? m.addTo(map) : map.removeLayer(m));
+
+            // Toggle Registered markers
+            registeredHospitalMarkers.forEach(m => showReg ? m.addTo(map) : map.removeLayer(m));
+            registeredShelterMarkers.forEach(m => showReg ? m.addTo(map) : map.removeLayer(m));
+        }
+
+
+
+                // Load everything on start
+        
+        loadLandslides();
+        loadRegisteredFacilities(); // <--- ADD THIS LINE
     </script>
 </body>
 </html>

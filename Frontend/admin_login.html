@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQAI - Authority Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body { margin: 0; font-family: 'Inter', sans-serif; background: #0f172a; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; }
+        .login-card { background: #1e293b; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); text-align: center; width: 100%; max-width: 400px; }
+        .login-card i { font-size: 40px; color: #3b82f6; margin-bottom: 20px; }
+        .login-card h2 { margin-bottom: 10px; }
+        .login-card p { color: #94a3b8; font-size: 14px; margin-bottom: 25px; }
+        .login-card input { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; margin-bottom: 20px; font-size: 16px; text-align: center; font-family: monospace; box-sizing: border-box; }
+        .login-card button { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .login-card button:hover { background: #2563eb; }
+        .error { color: #ef4444; font-size: 14px; margin-top: 15px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <i class="fa-solid fa-shield-halved"></i>
+        <h2>NDMA Authority Login</h2>
+        <p>Enter the master admin key to access the approval dashboard.</p>
+        <input type="text" id="adminKey" placeholder="Enter Admin Key">
+        <button onclick="login()">Access Dashboard</button>
+        <p id="errorMsg" class="error">Invalid Admin Key.</p>
+    </div>
+
+    <script>
+        function login() {
+            const key = document.getElementById('adminKey').value.trim();
+            const errorMsg = document.getElementById('errorMsg');
+
+            // For the prototype, we check against the hardcoded key.
+            // In a production app, this would be a backend API call.
+            if (key === 'resqai-admin-2026') {
+                sessionStorage.setItem('resqai_admin_key', key);
+                window.location.href = 'admin_dashboard.html';
+            } else {
+                errorMsg.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
