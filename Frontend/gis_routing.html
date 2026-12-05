@@ -62,7 +62,28 @@
     <!-- Right Panel -->
     <div class="map-container">
         <div id="map"></div>
-        
+                <!-- Map Legend -->
+        <div class="map-legend" style="position: absolute; bottom: 30px; left: 30px; background: #1e293b; padding: 15px; border-radius: 8px; border: 1px solid #334155; z-index: 1000; font-size: 13px;">
+            <h4 style="margin-bottom: 8px; font-weight: 600;"><i class="fa-solid fa-map"></i> Map Legend</h4>
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 12px; height: 12px; background: #ef4444; border-radius: 50%; margin-right: 8px;"></div> Landslide Location
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 12px; height: 12px; background: #ef4444; opacity: 0.3; border-radius: 50%; border: 1px dashed #ef4444; margin-right: 8px;"></div> Hazard Zone (Avoided)
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 12px; height: 12px; background: #22c55e; border-radius: 50%; margin-right: 8px;"></div> Hospital / Clinic
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; margin-right: 8px;"></div> Police Station
+            </div>
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                <div style="width: 12px; height: 12px; background: #ef4444; border-radius: 50%; margin-right: 8px;"></div> Fire Station
+            </div>
+            <div style="display: flex; align-items: center;">
+                <div style="width: 12px; height: 4px; background: #3b82f6; margin-right: 8px;"></div> Safe Route
+            </div>
+        </div>
         <!-- Route Details Box -->
         <div class="route-details" id="routeDetails">
             <h3><i class="fa-solid fa-route"></i> Route Details</h3>
@@ -84,6 +105,7 @@
         let currentRouteLine = null;
         let landslideMarker = null;
         let emergencyMarkers = [];
+        let currentDangerCircle = null;
 
         // Base URLs (adjusted for your local server)
         const API_BASE = "http://127.0.0.1:8000/api/v1";
@@ -146,6 +168,24 @@
             // 1. Zoom map to landslide
             map.setView([record.latitude, record.longitude], 13);
 
+            // (Put this right after you add the landslideMarker to the map)
+            
+            // Draw the Danger Zone based on volume
+            if (currentDangerCircle) map.removeLayer(currentDangerCircle);
+            
+            let radiusMeters = 200;
+            if (record.volume_cum > 5000) radiusMeters = 1500;
+            else if (record.volume_cum > 1000) radiusMeters = 800;
+            else if (record.volume_cum > 100) radiusMeters = 400;
+
+            currentDangerCircle = L.circle([record.latitude, record.longitude], {
+                color: '#ef4444',
+                fillColor: '#ef4444',
+                fillOpacity: 0.2, // Light transparent red
+                radius: radiusMeters // in meters
+            }).addTo(map);
+
+
             // 2. Add Landslide Marker
             if (landslideMarker) map.removeLayer(landslideMarker);
             landslideMarker = L.marker([record.latitude, record.longitude], {
@@ -165,6 +205,23 @@
                     </button>
                 </div>
             `);
+
+            // ---- NEW: Draw the Red Danger Zone ----
+            window.currentLandslideVolume = record.volume_cum; // Save volume for routing
+            
+            if (window.currentDangerCircle) map.removeLayer(window.currentDangerCircle);
+            
+            
+
+            window.currentDangerCircle = L.circle([record.latitude, record.longitude], {
+                color: '#ef4444',
+                fillColor: '#ef4444',
+                fillOpacity: 0.15,
+                weight: 2,
+                dashArray: '5, 5',
+                radius: radiusMeters
+            }).addTo(map);
+            // --------------------------------------
 
             // 3. Fetch Nearby Hospitals
             await loadNearbyHospitals(record.latitude, record.longitude);
@@ -238,7 +295,8 @@
         }
 
         // Calculate Route via API
-        async function calculateRoute(startLat, startLon, endLat, endLon, hospitalName) {
+        // Calculate Route via API
+        async function calculateRoute(startLat, startLon, endLat, endLon, hospitalName, volume = null) {
             // Show loading state
             const detailsBox = document.getElementById('routeDetails');
             detailsBox.style.display = 'block';
@@ -253,21 +311,21 @@
                         start_lat: startLat,
                         start_lon: startLon,
                         end_lat: endLat,
-                        end_lon: endLon
+                        end_lon: endLon,
+                        volume: volume // <--- SEND THE VOLUME HERE
                     })
                 });
                 
                 const data = await response.json();
 
                 if (!data.found) {
-                    // If backend threw a 500 error, it sends { "detail": "..." }
                     const errorMsg = data.message || data.detail || "Unknown backend error";
                     alert("Could not calculate route: " + errorMsg);
                     detailsBox.style.display = 'none';
                     return;
                 }
 
-                // 1. Draw Polyline
+                // Draw the route
                 if (currentRouteLine) map.removeLayer(currentRouteLine);
                 const latLngs = data.coordinates.map(c => [c.latitude, c.longitude]);
                 currentRouteLine = L.polyline(latLngs, { color: '#3b82f6', weight: 5, opacity: 0.8 }).addTo(map);
@@ -275,9 +333,15 @@
                 // Fit map to route bounds
                 map.fitBounds(currentRouteLine.getBounds(), { padding: [50, 50] });
 
-                // 2. Update Details Box
+                // Update Details Box
                 document.getElementById('routeDist').innerText = data.distance_km;
                 document.getElementById('routeTime').innerText = data.travel_time_min;
+                
+                // If the backend gives a warning about the danger zone, show it!
+                if (data.rerouted) {
+                    document.getElementById('routeDist').innerText += " (Rerouted around hazard)";
+                }
+
                 map.closePopup();
 
             } catch (error) {
