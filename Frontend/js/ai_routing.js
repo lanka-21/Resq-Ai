@@ -379,6 +379,9 @@
                 <button class="disaster-assess-btn" data-id="${d.id}" style="width:100%; padding:6px; background:#3b82f6; color:#fff; border:none; border-radius:4px; font-size:11px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
                     <i class="fa-solid fa-brain"></i> Assess Impact
                 </button>
+                <button class="show-gis-routing-btn" data-disaster-id="${d.id}" style="margin-top:5px; padding:6px; font-size:11px;">
+                    <i class="fa-solid fa-route"></i> SHOW GIS ROUTING
+                </button>
             </div>
         `).join('');
 
@@ -756,6 +759,9 @@
                 <div style="font-size:11px; color:#475569; margin-top:2px;">
                     Type: ${data.disaster_type} · Areas assessed: ${data.total_areas_checked}
                 </div>
+                <button class="show-gis-routing-btn" data-disaster-id="${data.disaster_id}">
+                    <i class="fa-solid fa-route"></i> SHOW GIS ROUTING
+                </button>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
@@ -1059,7 +1065,10 @@
                 ${d.severity ? '<b>Severity:</b> ' + d.severity + '<br>' : ''}
                 ${d.description ? '<b>Description:</b> ' + escapeHtml(d.description) + '<br>' : ''}
                 ${d.authority_remarks ? '<b>Remarks:</b> ' + escapeHtml(d.authority_remarks) + '<br>' : ''}
-                <b>Status:</b> ${d.status}`;
+                <b>Status:</b> ${d.status}
+                <button class="show-gis-routing-btn" data-disaster-id="${d.id}">
+                    <i class="fa-solid fa-route"></i> SHOW GIS ROUTING
+                </button>`;
     }
 
     function showMessage(text, type) {

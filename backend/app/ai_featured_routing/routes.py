@@ -383,3 +383,42 @@ def allocate_for_disaster(payload: AllocationRequest):
             status_code=500,
             detail=f"Failed to allocate resources: {str(e)}",
         )
+
+
+# ============================================================
+# FINAL PHASE — ADVANCED GIS ROAD-NETWORK ROUTING
+# ============================================================
+
+from backend.app.ai_featured_routing.gis_schemas import (
+    GisRouteRequest,
+    GisRouteResponse,
+)
+from backend.app.ai_featured_routing.gis_routing_service import (
+    compute_gis_routes_for_disaster,
+)
+
+
+@router.post("/gis-route", response_model=GisRouteResponse, status_code=200)
+def compute_disaster_gis_routes(payload: GisRouteRequest):
+    """
+    Compute street-level GIS road-network routes for a disaster's Phase H allocations.
+
+    - Consumes Phase E impact and Phase H hospital/shelter assignments
+    - Uses local OSMnx drivable road network for saved areas + configurable buffer
+    - Respects saved blocked-road polygons
+    - Reports out-of-coverage and unreachable facilities honestly
+    """
+    try:
+        return compute_gis_routes_for_disaster(
+            disaster_id=payload.disaster_id,
+            buffer_meters=payload.buffer_meters,
+            include_alternative_paths=payload.include_alternative_paths,
+            force_refresh_network=payload.force_refresh_network,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to compute GIS routes: {str(e)}",
+        )
