@@ -1,0 +1,178 @@
+ 735:         body.innerHTML = `
+ 736:             <div style="background:#eff6ff; border-left:4px solid #3b82f6; border-radius:6px; padding:10px; margin-bottom:12px;">
+ 737:                 <div style="font-weight:700; font-size:13px; color:#1e40af;">
+ 738:                     <i class="fa-solid fa-${data.disaster_type === 'EARTHQUAKE' ? 'house-crack' : 'hill-rockslide'}"></i>
+ 739:                     ${escapeHtml(data.incident_name)}
+ 740:                 </div>
+ 741:                 <div style="font-size:11px; color:#475569; margin-top:2px;">
+ 742:                     Type: ${data.disaster_type} · Areas assessed: ${data.total_areas_checked}
+ 743:                 </div>
+ 744:             </div>
+ 745: 
+ 746:             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+ 747:                 <div style="background:#fee2e2; border-radius:6px; padding:10px; text-align:center;">
+ 748:                     <div style="font-size:10px; color:#991b1b; font-weight:600; text-transform:uppercase;">Est. Affected Houses</div>
+ 749:                     <div style="font-size:22px; font-weight:700; color:#dc2626;">${data.total_estimated_affected_houses}</div>
+ 750:                 </div>
+ 751:                 <div style="background:#fee2e2; border-radius:6px; padding:10px; text-align:center;">
+ 752:                     <div style="font-size:10px; color:#991b1b; font-weight:600; text-transform:uppercase;">Est. Affected People</div>
+ 753:                     <div style="font-size:22px; font-weight:700; color:#dc2626;">${data.total_estimated_affected_population}</div>
+ 754:                 </div>
+ 755:             </div>
+ 756: 
+ 757:             <div style="font-weight:700; font-size:12px; color:#1e293b; margin-bottom:6px;">
+ 758:                 <i class="fa-solid fa-list-check"></i> Per-Area Breakdown (${data.intersecting_areas_count} affected / ${data.total_areas_checked} total)
+ 759:             </div>
+ 760:             ${areaRows}
+ 761: 
+ 762:             <div style="font-weight:700; font-size:12px; color:#1e40af; margin-top:16px; margin-bottom:8px; padding-top:12px; border-top:2px solid #3b82f6;">
+ 763:                 <i class="fa-solid fa-truck-medical"></i> Resource Requirements (Phase F)
+ 764:             </div>
+ 765: 
+ 766:             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px;">
+ 767:                 ${resourceCardsHtml}
+ 768:             </div>
+ 769: 
+ 770:             <div style="background:#eff6ff; border-radius:6px; padding:10px; margin-bottom:12px; font-size:10.5px; color:#1e40af; line-height:1.5;">
+ 771:                 <div style="font-weight:700; margin-bottom:4px;">
+ 772:                     <i class="fa-solid fa-cog"></i> Assumptions Used
+ 773:                 </div>
+ 774:                 ${assumptionsHtml}
+ 775:             </div>
+ 776: 
+ 777:             <div style="background:#f1f5f9; border-radius:6px; padding:10px; margin-top:12px; font-size:10.5px; color:#475569; line-height:1.5;">
+ 778:                 <div style="font-weight:700; color:#1e293b; margin-bottom:4px;">
+ 779:                     <i class="fa-solid fa-calculator"></i> Impact Methodology
+ 780:                 </div>
+ 781:                 ${escapeHtml(data.methodology_note)}
+ 782:             </div>
+ 783: 
+ 784:             <div style="background:#f1f5f9; border-radius:6px; padding:10px; margin-top:8px; font-size:10.5px; color:#475569; line-height:1.5;">
+ 785:                 <div style="font-weight:700; color:#1e293b; margin-bottom:4px;">
+ 786:                     <i class="fa-solid fa-calculator"></i> Resource Methodology
+ 787:                 </div>
+ 788:                 ${escapeHtml(resourceData.methodology_note)}
+ 789:             </div>
+ 790: 
+ 791:             ${renderAllocationSection(allocationData)}
+ 792: 
+ 793:             <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; padding:10px; margin-top:10px; font-size:10.5px; color:#78350f; line-height:1.5;">
+ 794:                 <div style="font-weight:700; margin-bottom:4px;">
+ 795:                     <i class="fa-solid fa-triangle-exclamation"></i> Important Disclaimer
+ 796:                 </div>
+ 797:                 ${escapeHtml(data.assumptions_note)}
+ 798:                 <br><br>
+ 799:                 ${escapeHtml(resourceData.assumptions_note)}
+ 800:             </div>
+ 801: 
+ 802: 
+ 803:                 }
+ 804: 
+ 805:     // ============================================================
+ 806:     // PHASE H — ALLOCATION PANEL RENDERER
+ 807:     // ============================================================
+ 808: 
+ 809: 
+ 810: 
+ 811: 
+ 812: 
+ 813: 
+ 814:         
+ 815:     // ---------------------------------------------------------
+ 816:     // 11. AREA HANDLERS (unchanged)
+ 817:     // ---------------------------------------------------------
+ 818:     function handlePolygonCreated(event) {
+ 819:         const layer = event.layer;
+ 820:         if (!(layer instanceof L.Polygon)) return;
+ 821: 
+ 822:         if (activeDrawMode === 'disaster') {
+ 823:             handleDisasterPolygonCreated(layer);
+ 824:             activeDrawMode = null;
+ 825:             return;
+ 826:         }
+ 827: 
+ 828:         if (pendingAreaLayer) {
+ 829:             drawnAreas.removeLayer(pendingAreaLayer);
+ 830:             pendingAreaLayer = null;
+ 831:             pendingAreaPolygon = null;
+ 832:         }
+ 833: 
+ 834:         layer._aiIsPending = true;
+ 835:         layer.setStyle({ color: '#3b82f6', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.15 });
+ 836:         drawnAreas.addLayer(layer);
+ 837:         pendingAreaLayer = layer;
+ 838:         pendingAreaPolygon = layer.toGeoJSON().geometry;
+ 839: 
+ 840:         dom.saveBtn.disabled = false;
+ 841:         dom.areaName.focus();
+ 842:         showMessage('Polygon drawn. Enter area details above, then click "Save Area".', 'success');
+ 843:     }
+ 844: 
+ 845:     function handlePolygonsDeleted(event) {
+ 846:         event.layers.eachLayer(layer => {
+ 847:             if (layer._aiIsPending) {
+ 848:                 clearPendingState();
+ 849:                 return;
+ 850:             }
+ 851:             if (layer._aiDbId) {
+ 852:                 callDeleteApi(layer._aiDbId);
+ 853:             }
+ 854:         });
+ 855:     }
+ 856: 
+ 857:     function handlePolygonsEdited(event) {
+ 858:         event.layers.eachLayer(layer => {
+ 859:             if (layer._aiIsPending) {
+ 860:                 pendingAreaPolygon = layer.toGeoJSON().geometry;
+ 861:                 showMessage('Polygon edited. Enter area details and save.', 'success');
+ 862:             } else {
+ 863:                 showMessage('Polygon reshaped visually. Saving shape changes to DB will come in a later phase.', 'success');
+ 864:             }
+ 865:         });
+ 866:     }
+ 867: 
+ 868:     async function handleSaveArea() {
+ 869:         if (!pendingAreaPolygon) {
+ 870:             showMessage('Draw a polygon on the map first.', 'error');
+ 871:             return;
+ 872:         }
+ 873:         const name = dom.areaName.value.trim();
+ 874:         const houses = parseInt(dom.totalHouses.value, 10);
+ 875:         const population = parseInt(dom.totalPopulation.value, 10);
+ 876:         const source = dom.dataSource.value.trim();
+ 877:         const updated = dom.lastUpdated.value;
+ 878:         if (!name) {
+ 879:             showMessage('Please enter the area name.', 'error');
+ 880:             dom.areaName.focus();
+ 881:             return;
+ 882:         }
+ 883:         if (isNaN(houses) || houses < 0) {
+ 884:             showMessage('Please enter a valid number of houses (0 or more).', 'error');
+ 885:             dom.totalHouses.focus();
+ 886:             return;
+ 887:         }
+ 888:         if (isNaN(population) || population < 0) {
+ 889:             showMessage('Please enter a valid population (0 or more).', 'error');
+ 890:             dom.totalPopulation.focus();
+ 891:             return;
+ 892:         }
+ 893:         const payload = {
+ 894:             area_name: name,
+ 895:             total_houses: houses,
+ 896:             total_population: population,
+ 897:             data_source: source || null,
+ 898:             last_updated: updated || null,
+ 899:             polygon_geojson: pendingAreaPolygon
+ 900:         };
+ 901:         dom.saveBtn.disabled = true;
+ 902:         const originalText = dom.saveBtn.innerHTML;
+ 903:         dom.saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+ 904:         try {
+ 905:             const res = await fetch(`${API_BASE}/areas`, {
+ 906:                 method: 'POST',
+ 907:                 headers: { 'Content-Type': 'application/json' },
+ 908:                 body: JSON.stringify(payload)
+ 909:             });
+ 910:             if (!res.ok) {
+ 911:                 const err = await res.json().catch(() => ({}));
+ 912:                 throw new Error(err.detail || `Server error ${res.status}`);

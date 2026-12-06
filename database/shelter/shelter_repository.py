@@ -4,25 +4,73 @@ from database.connection import get_connection
 # ================================================
 # INSERT (Registration)
 # ================================================
-def insert_shelter(record: dict) -> int:
-    """Insert a new shelter. Returns the new shelter ID."""
-    query = """
-        INSERT INTO shelters (
-            shelter_name, shelter_type, contact_number, emergency_contact, email,
-            address, state, district, city,
-            admin_name, admin_phone, admin_email,
-            total_capacity, available_capacity, total_rooms, available_rooms,
-            food_status, water_status, sanitation_status, medical_aid, power_backup,
-            operational_status, latitude, longitude
-        ) VALUES (
-            %(shelter_name)s, %(shelter_type)s, %(contact_number)s, %(emergency_contact)s, %(email)s,
-            %(address)s, %(state)s, %(district)s, %(city)s,
-            %(admin_name)s, %(admin_phone)s, %(admin_email)s,
-            %(total_capacity)s, %(available_capacity)s, %(total_rooms)s, %(available_rooms)s,
-            %(food_status)s, %(water_status)s, %(sanitation_status)s, %(medical_aid)s, %(power_backup)s,
-            %(operational_status)s, %(latitude)s, %(longitude)s
-        )
+def insert_shelter(record: dict, approval_status: str | None = None) -> int:
     """
+    Insert a shelter record.
+
+    If `approval_status` is provided (e.g. 'APPROVED'), it overrides the DB default.
+    If not provided, the DB default ('PENDING') applies — preserving the
+    traditional registration workflow.
+    """
+    if approval_status is not None:
+        query = """
+            INSERT INTO shelters (
+                shelter_name, shelter_type, contact_number, emergency_contact, email,
+                address, state, district, city,
+                admin_name, admin_phone, admin_email,
+                total_capacity, available_capacity, total_rooms, available_rooms,
+                food_status, water_status, sanitation_status, medical_aid, power_backup,
+                operational_status, latitude, longitude, approval_status
+            ) VALUES (
+                %(shelter_name)s, %(shelter_type)s, %(contact_number)s, %(emergency_contact)s, %(email)s,
+                %(address)s, %(state)s, %(district)s, %(city)s,
+                %(admin_name)s, %(admin_phone)s, %(admin_email)s,
+                %(total_capacity)s, %(available_capacity)s, %(total_rooms)s, %(available_rooms)s,
+                %(food_status)s, %(water_status)s, %(sanitation_status)s, %(medical_aid)s, %(power_backup)s,
+                %(operational_status)s, %(latitude)s, %(longitude)s, %(approval_status)s
+            )
+        """
+        # Ensure all expected keys exist so the extended INSERT doesn't fail
+        record = dict(record)
+        record.setdefault("emergency_contact", None)
+        record.setdefault("email", None)
+        record.setdefault("state", None)
+        record.setdefault("district", None)
+        record.setdefault("city", None)
+        record.setdefault("admin_name", None)
+        record.setdefault("admin_phone", None)
+        record.setdefault("admin_email", None)
+        record.setdefault("total_capacity", 0)
+        record.setdefault("available_capacity", 0)
+        record.setdefault("total_rooms", 0)
+        record.setdefault("available_rooms", 0)
+        record.setdefault("food_status", "Available")
+        record.setdefault("water_status", "Available")
+        record.setdefault("sanitation_status", "Available")
+        record.setdefault("medical_aid", False)
+        record.setdefault("power_backup", False)
+        record.setdefault("operational_status", "ACTIVE")
+        record["approval_status"] = approval_status
+    else:
+        # EXACT existing query — unchanged behaviour for traditional registration
+        query = """
+            INSERT INTO shelters (
+                shelter_name, shelter_type, contact_number, emergency_contact, email,
+                address, state, district, city,
+                admin_name, admin_phone, admin_email,
+                total_capacity, available_capacity, total_rooms, available_rooms,
+                food_status, water_status, sanitation_status, medical_aid, power_backup,
+                operational_status, latitude, longitude
+            ) VALUES (
+                %(shelter_name)s, %(shelter_type)s, %(contact_number)s, %(emergency_contact)s, %(email)s,
+                %(address)s, %(state)s, %(district)s, %(city)s,
+                %(admin_name)s, %(admin_phone)s, %(admin_email)s,
+                %(total_capacity)s, %(available_capacity)s, %(total_rooms)s, %(available_rooms)s,
+                %(food_status)s, %(water_status)s, %(sanitation_status)s, %(medical_aid)s, %(power_backup)s,
+                %(operational_status)s, %(latitude)s, %(longitude)s
+            )
+        """
+
     connection = get_connection()
     try:
         cursor = connection.cursor()

@@ -22,6 +22,7 @@ from backend.app.services.earthquake_scheduler import (
 from backend.app.api.hospital.osm_routes import router as osm_hospital_router
 # ...
 
+from backend.app.ai_featured_routing.routes import router as ai_routing_router
 
 
 
@@ -77,6 +78,9 @@ app.include_router(landslide_router) # <-- ADD THIS LINE
 app.include_router(rag_router)
 app.include_router(osm_hospital_router)
 app.include_router(shelter_router)
+
+
+app.include_router(ai_routing_router)
 
 
 # ... (inside app setup)

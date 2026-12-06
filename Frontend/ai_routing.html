@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResQAI - AI-Featured Routing</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Draw CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    
+    <!-- Dedicated CSS for this module -->
+    <link rel="stylesheet" href="css/ai_routing.css">
+</head>
+<body>
+
+    <!-- Top Header -->
+    <header class="ai-header">
+        <div class="ai-header-brand">
+            <i class="fa-solid fa-brain"></i>
+            <span>ResQAI</span>
+            <span class="ai-header-sub">AI-Featured Routing</span>
+        </div>
+        <div class="ai-header-info">
+            <i class="fa-solid fa-draw-polygon"></i> Drawing Mode · Draw, edit and save arbitrary polygons
+        </div>
+    </header>
+
+    <!-- Main Layout: Left sidebar + map -->
+    <div class="ai-layout">
+
+        <!-- LEFT PANEL -->
+        <aside class="ai-sidebar">
+            <div class="ai-sidebar-header">
+                <h2><i class="fa-solid fa-layer-group"></i> Geographical Areas</h2>
+                <p>Draw 2–4 irregular areas on the map. Each area will hold population data.</p>
+            </div>
+
+            <!-- Area Form (used to name and describe the polygon after drawing) -->
+            <div class="ai-form-section">
+                <h3><i class="fa-solid fa-plus-circle"></i> Add Area Details</h3>
+                <p class="ai-help-text">After drawing a polygon, fill these fields and click "Save Area".</p>
+
+                <div class="ai-form-group">
+                    <label for="areaName">Area Name *</label>
+                    <input type="text" id="areaName" placeholder="e.g. Zone A - Central Ward">
+                </div>
+
+                <div class="ai-form-group">
+                    <label for="totalHouses">Total Houses *</label>
+                    <input type="number" id="totalHouses" min="0" placeholder="e.g. 250">
+                </div>
+
+                <div class="ai-form-group">
+                    <label for="totalPopulation">Total Population *</label>
+                    <input type="number" id="totalPopulation" min="0" placeholder="e.g. 1200">
+                </div>
+
+                <div class="ai-form-group">
+                    <label for="dataSource">Data Source / Note</label>
+                    <input type="text" id="dataSource" placeholder="e.g. Field survey, Municipal record">
+                </div>
+
+                <div class="ai-form-group">
+                    <label for="lastUpdated">Last Updated</label>
+                    <input type="date" id="lastUpdated">
+                </div>
+
+                <button id="saveAreaBtn" class="ai-btn ai-btn-primary" disabled>
+                    <i class="fa-solid fa-save"></i> Save Area
+                </button>
+                <button id="clearFormBtn" class="ai-btn ai-btn-secondary">
+                    <i class="fa-solid fa-eraser"></i> Clear Form
+                </button>
+
+                <div id="formMessage" class="ai-form-message"></div>
+            </div>
+
+            <!-- List of saved areas (in-memory for Phase B) -->
+            <div class="ai-list-section">
+                <h3><i class="fa-solid fa-list"></i> Saved Areas</h3>
+                <p class="ai-help-text">Saved in-memory only. Will persist after Phase C wiring.</p>
+                <div id="areaList" class="ai-list">
+                    <p class="ai-empty-text">No areas saved yet.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT MAP -->
+        <main class="ai-map-container">
+            <div id="aiMap"></div>
+
+            <!-- Floating instructions -->
+            <div class="ai-map-legend">
+                <div class="ai-legend-title"><i class="fa-solid fa-info-circle"></i> Drawing Guide</div>
+                <div class="ai-legend-row"><span class="ai-legend-icon" style="background: #3b82f6;"></span> Use the toolbar (top-left) to draw areas</div>
+                <div class="ai-legend-row"><span class="ai-legend-icon" style="background: #10b981;"></span> Click vertices freely — no shape restriction</div>
+                <div class="ai-legend-row"><span class="ai-legend-icon" style="background: #f59e0b;"></span> Edit vertices with the pencil tool</div>
+                <div class="ai-legend-row"><span class="ai-legend-icon" style="background: #ef4444;"></span> Delete areas you don't want</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Draw JS -->
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+    <!-- Dedicated JS -->
+    <script src="js/ai_routing.js"></script>
+</body>
+</html>
